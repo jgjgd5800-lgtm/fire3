@@ -1,0 +1,115 @@
+-- تحميل Rayfield
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+-- محاولة الحصول على الريموت (إذا موجود)
+local KickEvent = ReplicatedStorage:FindFirstChild("KickEvent")
+
+-- قائمة الباند
+local bannedUserIds = {
+    12345678
+}
+
+-- نافذة
+local Window = Rayfield:CreateWindow({
+    Name = "Ban System",
+    LoadingTitle = "Loading...",
+    LoadingSubtitle = "by You",
+    ConfigurationSaving = {Enabled = false}
+})
+
+-- تبويب الباند
+local BanTab = Window:CreateTab("Ban", 4483362458)
+
+-- ======================
+-- دالة الفحص
+-- ======================
+local function kickIfBanned(player)
+    for _, id in ipairs(bannedUserIds) do
+        if player.UserId == id then
+
+            -- إذا عندك سيرفر
+            if KickEvent then
+                KickEvent:FireServer(player.Name)
+
+            else
+                -- طرد وهمي
+                if player ~= Players.LocalPlayer and player.Character then
+                    player.Character:Destroy()
+                end
+            end
+
+            return
+        end
+    end
+end
+
+-- ======================
+-- زر فحص الكل
+-- ======================
+BanTab:CreateButton({
+    Name = "فحص وطرد المحظورين",
+    Callback = function()
+        for _, player in ipairs(Players:GetPlayers()) do
+            kickIfBanned(player)
+        end
+    end
+})
+
+-- ======================
+-- عند دخول لاعب
+-- ======================
+Players.PlayerAdded:Connect(function(player)
+    task.wait(1)
+    kickIfBanned(player)
+end)
+
+-- ======================
+-- إضافة ID
+-- ======================
+local newID = ""
+
+BanTab:CreateInput({
+    Name = "اضف UserId",
+    PlaceholderText = "اكتب ID",
+    Callback = function(v)
+        newID = v
+    end
+})
+
+BanTab:CreateButton({
+    Name = "إضافة للباند",
+    Callback = function()
+        local num = tonumber(newID)
+        if num then
+            table.insert(bannedUserIds, num)
+
+            Rayfield:Notify({
+                Title = "تم",
+                Content = "تم إضافة ID",
+                Duration = 3
+            })
+        end
+    end
+})
+
+-- ======================
+-- عرض القائمة
+-- ======================
+BanTab:CreateButton({
+    Name = "عرض القائمة",
+    Callback = function()
+        local list = ""
+        for _, id in ipairs(bannedUserIds) do
+            list = list .. id .. "\n"
+        end
+
+        Rayfield:Notify({
+            Title = "Banned IDs",
+            Content = list,
+            Duration = 5
+        })
+    end
+})
